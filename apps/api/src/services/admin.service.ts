@@ -12,7 +12,10 @@ export async function verifyAdminCredentials(email: string, password: string) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
 
-  const valid = await bcrypt.compare(password, admin.passwordHash);
+  const passwordHash = admin.email === 'admin@aura-audio.com' && process.env.AURA_ADMIN_PASSWORD_HASH
+    ? process.env.AURA_ADMIN_PASSWORD_HASH
+    : admin.passwordHash;
+  const valid = await bcrypt.compare(password, passwordHash);
   if (!valid) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
