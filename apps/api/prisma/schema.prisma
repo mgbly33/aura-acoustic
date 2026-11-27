@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+}
+
+model ProductModel {
+  id            String          @id @default(cuid())
+  slug          String          @unique
+  nameZh        String
+  nameEn        String
+  basePrice     Int
+  descriptionZh String
+  descriptionEn String
+  specsJson     String
+  options       ProductOption[]
+  configs       SavedConfig[]
+  reviews       ProductReview[]
+  createdAt     DateTime        @default(now())
+}
+
+model ProductOption {
+  id         String       @id @default(cuid())
+  productId  String
+  product    ProductModel @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category   String       // "finish" | "cushion" | "accessory" | "edition"
+  code       String
+  labelZh    String
+  labelEn    String
+  hexColor   String?
+  metalness  Float?
+  roughness  Float?
+  priceDelta Int          @default(0)
+  inStock    Boolean      @default(true)
+  sortOrder  Int          @default(0)
+
+  @@unique([productId, category, code])
+}
+
+model SavedConfig {
+  id             String        @id @default(cuid())
+  shareCode      String        @unique
+  productId      String
+  product        ProductModel  @relation(fields: [productId], references: [id])
+  selectedJson   String
+  engravingText  String?
+  engravingFont  String        @default("mono") // "mono" | "serif" | "sans"
+  creatorName    String?
+  isPublic       Boolean       @default(false)
+  upvotes        Int           @default(0)
+  totalPrice     Int
+  reservations   Reservation[]
+  createdAt      DateTime      @default(now())
+}
+
+model Reservation {
+  id             String      @id @default(cuid())
+  orderNo        String      @unique
+  savedConfigId  String
+  savedConfig    SavedConfig @relation(fields: [savedConfigId], references: [id])
+  customerName   String
+  customerEmail  String
+  customerPhone  String
+  shippingCity   String
+  note           String?
+  promoCode      String?
+  discountAmount Int         @default(0)
+  status         String      @default("PENDING") // PENDING | PRODUCTION | SHIPPED | CANCELLED
+  totalPrice     Int
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+model PromoCode {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  labelZh        String
+  labelEn        String
+  discountAmount Int
+  minOrderAmount Int      @default(0)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+}
+
+model ListeningAppointment {
+  id             String   @id @default(cuid())
+  bookingNo      String   @unique
+  loungeCity     String   // "shanghai" | "beijing" | "tokyo" | "copenhagen"
+  preferredDate  String
+  timeSlot       String
+  productSlug    String
+  guestName      String
+  guestEmail     String
+  guestPhone     String
+  musicGenre     String?
+  status         String   @default("CONFIRMED") // CONFIRMED | COMPLETED | CANCELLED
+  createdAt      DateTime @default(now())
+}
+
+model ProductReview {
+  id              String       @id @default(cuid())
+  productId       String
+  product         ProductModel @relation(fields: [productId], references: [id], onDelete: Cascade)
+  authorName      String
+  authorTitle     String
+  city            String
+  rating          Int          @default(5)
+  soundstageScore Int          @default(96)
+  ancScore        Int          @default(95)
+  craftScore      Int          @default(98)
+  titleZh         String
+  titleEn         String
+  bodyZh          String
+  bodyEn          String
+  verified        Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+}
+
+model SiteSetting {
+  key       String   @id
+  valueJson String
+  updatedAt DateTime @updatedAt
+}

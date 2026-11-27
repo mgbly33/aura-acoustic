@@ -1,0 +1,19 @@
+{
+  "name": "aura-acoustic",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AURA — Intelligent Acoustic Hardware Flagship Store & 3D Customizer Platform",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --prefix apps/api run dev\" \"npm --prefix apps/web run dev\"",
+    "dev:api": "npm --prefix apps/api run dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/api run build && npm --prefix apps/web run build",
+    "typecheck": "npm --prefix apps/api run typecheck && npm --prefix apps/web run typecheck",
+    "test": "npm --prefix apps/api run test",
+    "db:setup": "npm --prefix apps/api run db:push && npm --prefix apps/api run db:seed",
+    "install:all": "npm install && npm --prefix apps/api install && npm --prefix apps/web install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

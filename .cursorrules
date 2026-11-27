@@ -1,0 +1,8 @@
+# AURA Acoustic Project Rules
+- All project files, dependencies, databases, env files, and commands must stay strictly inside `projects/aura-acoustic/`.
+- Frontend (`apps/web`): React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, GSAP, Three.js (@react-three/fiber, @react-three/drei), React Router, Zod, i18next (zh/en).
+- Backend (`apps/api`): Node.js 22, TypeScript, Fastify, Prisma (SQLite dev / PostgreSQL prod compatible), Zod, @fastify/jwt, @fastify/swagger, Vitest.
+- Uniform API JSON response: `{ success: boolean, data?: T, error?: { code: string, message: string } }`.
+- Design system: Warm Stone `#F5F4F0`, Industrial Charcoal `#111214`, Anodized Titanium `#8E9299`, Precision Acoustic Orange `#E04F2E`.
+- Procedural Three.js PBR geometry + local Lightformer studio reflections only (no fragile external 3D/HDRI URLs).
+- Always run `tsc --noEmit` and production builds after changes.
