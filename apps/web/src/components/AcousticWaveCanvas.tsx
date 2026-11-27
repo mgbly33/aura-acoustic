@@ -1,39 +1,40 @@
 import { useEffect, useRef } from 'react';
+import { useInView } from 'framer-motion';
+import { observeCanvasSize } from '../lib/observeCanvasSize';
 
 export function AcousticWaveCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const visible = useInView(canvasRef);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!visible || !canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     let animationId = 0;
-    let width = (canvas.width = canvas.offsetWidth * window.devicePixelRatio);
-    let height = (canvas.height = canvas.offsetHeight * window.devicePixelRatio);
+    const stopObserving = observeCanvasSize(canvas);
 
     const mouse = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5, energy: 0 };
 
-    const handleResize = () => {
-      if (!canvas) return;
-      width = canvas.width = canvas.offsetWidth * window.devicePixelRatio;
-      height = canvas.height = canvas.offsetHeight * window.devicePixelRatio;
-    };
-
+    let pointer: MouseEvent | null = null;
     const handleMouseMove = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      mouse.targetX = (e.clientX - rect.left) / Math.max(1, rect.width);
-      mouse.targetY = (e.clientY - rect.top) / Math.max(1, rect.height);
+      pointer = e;
       mouse.energy = Math.min(1, mouse.energy + 0.22);
     };
 
-    window.addEventListener('resize', handleResize);
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
 
     let time = 0;
 
     const render = () => {
+      const { width, height } = canvas;
+      if (pointer) {
+        const rect = canvas.getBoundingClientRect();
+        mouse.targetX = (pointer.clientX - rect.left) / Math.max(1, rect.width);
+        mouse.targetY = (pointer.clientY - rect.top) / Math.max(1, rect.height);
+        pointer = null;
+      }
       time += 0.012;
       mouse.x += (mouse.targetX - mouse.x) * 0.06;
       mouse.y += (mouse.targetY - mouse.y) * 0.06;
@@ -108,10 +109,10 @@ export function AcousticWaveCanvas() {
 
     return () => {
       cancelAnimationFrame(animationId);
-      window.removeEventListener('resize', handleResize);
+      stopObserving();
       window.removeEventListener('mousemove', handleMouseMove);
     };
-  }, []);
+  }, [visible]);
 
   return (
     <canvas

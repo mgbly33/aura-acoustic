@@ -1,5 +1,6 @@
 import { ContactShadows, Environment, Html, Lightformer, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useInView } from 'framer-motion';
 import { Component, type ReactNode, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -1056,11 +1057,14 @@ export function ThreeHardwareScene({
   onRegisterCapture,
 }: HardwareSceneProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const visible = useInView(stageRef);
 
   return (
     <WebGLErrorBoundary fallbackHex={finishHex}>
-      <div className="h-full w-full">
+      <div ref={stageRef} className="h-full w-full">
         <Canvas
+          frameloop={visible ? 'always' : 'never'}
           shadows
           dpr={[1, 2]}
           camera={{

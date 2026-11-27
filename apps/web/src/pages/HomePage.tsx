@@ -26,7 +26,7 @@ import type { ProductModel, ProductReview, SavedConfig, SiteSettings } from '../
 
 gsap.registerPlugin(ScrollTrigger);
 
-function useCountdown(targetIso?: string) {
+function BatchCountdown({ targetIso }: { targetIso?: string }) {
   const [left, setLeft] = useState({ days: 34, hours: 18, mins: 42, secs: 15 });
 
   useEffect(() => {
@@ -44,7 +44,17 @@ function useCountdown(targetIso?: string) {
     return () => window.clearInterval(id);
   }, [targetIso]);
 
-  return left;
+  return (
+    <div className="flex items-center gap-3 font-mono-tech text-sm font-semibold text-white">
+      <span>{String(left.days).padStart(2, '0')}<span className="ml-0.5 text-[10px] text-[#E04F2E]">D</span></span>
+      <span className="opacity-30">:</span>
+      <span>{String(left.hours).padStart(2, '0')}<span className="ml-0.5 text-[10px] text-[#E04F2E]">H</span></span>
+      <span className="opacity-30">:</span>
+      <span>{String(left.mins).padStart(2, '0')}<span className="ml-0.5 text-[10px] text-[#E04F2E]">M</span></span>
+      <span className="opacity-30">:</span>
+      <span>{String(left.secs).padStart(2, '0')}<span className="ml-0.5 text-[10px] text-[#E04F2E]">S</span></span>
+    </div>
+  );
 }
 
 export function HomePage() {
@@ -118,7 +128,6 @@ export function HomePage() {
     return () => ctx.revert();
   }, []);
 
-  const countdown = useCountdown(settings?.hero?.launchCountdown);
   const heroEyebrow =
     (isZh ? settings?.hero?.eyebrowZh : settings?.hero?.eyebrowEn) || t('hero.eyebrowFallback');
   const heroTitle =
@@ -197,27 +206,7 @@ export function HomePage() {
               <div className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#8E9299]">
                 {isZh ? '2026 冬季限定批次截止' : 'WINTER BATCH CLOSES IN'}
               </div>
-              <div className="flex items-center gap-3 font-mono-tech text-sm font-semibold text-white">
-                <span>
-                  {String(countdown.days).padStart(2, '0')}
-                  <span className="ml-0.5 text-[10px] text-[#E04F2E]">D</span>
-                </span>
-                <span className="opacity-30">:</span>
-                <span>
-                  {String(countdown.hours).padStart(2, '0')}
-                  <span className="ml-0.5 text-[10px] text-[#E04F2E]">H</span>
-                </span>
-                <span className="opacity-30">:</span>
-                <span>
-                  {String(countdown.mins).padStart(2, '0')}
-                  <span className="ml-0.5 text-[10px] text-[#E04F2E]">M</span>
-                </span>
-                <span className="opacity-30">:</span>
-                <span>
-                  {String(countdown.secs).padStart(2, '0')}
-                  <span className="ml-0.5 text-[10px] text-[#E04F2E]">S</span>
-                </span>
-              </div>
+              <BatchCountdown targetIso={settings?.hero?.launchCountdown} />
             </div>
           </motion.div>
 

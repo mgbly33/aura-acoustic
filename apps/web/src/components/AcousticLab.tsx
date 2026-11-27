@@ -11,6 +11,8 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useInView } from 'framer-motion';
+import { observeCanvasSize } from '../lib/observeCanvasSize';
 import { useTranslation } from 'react-i18next';
 
 type SceneKey = 'cabin' | 'rain' | 'hall' | 'metro' | 'anechoic';
@@ -59,6 +61,7 @@ export function AcousticLab() {
   const [eqGains, setEqGains] = useState<[number, number, number, number, number]>([1, 0, 0, 1, 2]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const scopeVisible = useInView(canvasRef);
   const engineRef = useRef<AudioEngineRefs | null>(null);
   const trackStateRef = useRef<TrackKey>(track);
   const rafRef = useRef<number>(0);
@@ -329,16 +332,19 @@ export function AcousticLab() {
   // Dual-Layer 60fps FFT + Stereo Phase Lissajous Scope
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!scopeVisible || !canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     let phase = 0;
+    const stopObserving = observeCanvasSize(canvas);
+    const analyser = engineRef.current?.analyser;
+    const freqData = new Uint8Array(analyser?.frequencyBinCount ?? 0);
+    const timeData = new Uint8Array(analyser?.fftSize ?? 0);
 
     const draw = () => {
       const dpr = window.devicePixelRatio || 1;
-      const w = (canvas.width = canvas.offsetWidth * dpr);
-      const h = (canvas.height = canvas.offsetHeight * dpr);
+      const { width: w, height: h } = canvas;
       ctx.clearRect(0, 0, w, h);
 
       // Measurement reticle grid
@@ -359,7 +365,6 @@ export function AcousticLab() {
         ctx.stroke();
       }
 
-      const eng = engineRef.current;
       const spectrumW = w * 0.72;
       const barCount = 44;
       const gap = 3.5 * dpr;
@@ -378,11 +383,9 @@ export function AcousticLab() {
       ctx.arc(scopeCx, scopeCy, scopeR * 0.5, 0, Math.PI * 2);
       ctx.stroke();
 
-      if (eng && isPlaying) {
-        const freqData = new Uint8Array(eng.analyser.frequencyBinCount);
-        const timeData = new Uint8Array(eng.analyser.fftSize);
-        eng.analyser.getByteFrequencyData(freqData);
-        eng.analyser.getByteTimeDomainData(timeData);
+      if (analyser && isPlaying) {
+        analyser.getByteFrequencyData(freqData);
+        analyser.getByteTimeDomainData(timeData);
 
         for (let i = 0; i < barCount; i++) {
           const bin = Math.floor((i / barCount) * (freqData.length * 0.72));
@@ -456,8 +459,11 @@ export function AcousticLab() {
     };
 
     draw();
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [isPlaying, effectiveAnc, spatialWidth]);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      stopObserving();
+    };
+  }, [scopeVisible, isPlaying, effectiveAnc, spatialWidth]);
 
   const effectiveNoiseDb =
     scene === 'anechoic' ? 18 : Math.round(80 - (effectiveAnc / 100) * 48);
