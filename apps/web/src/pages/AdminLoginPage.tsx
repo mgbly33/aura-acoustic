@@ -73,14 +73,14 @@ export function AdminLoginPage() {
             {t('admin.loginSubtitle')}
           </p>
 
-          <button
+          {import.meta.env.VITE_PUBLIC_SHOWCASE !== 'true' && <button
             type="button"
             onClick={handleFillDemo}
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border border-[#E04F2E]/40 bg-[#E04F2E]/12 px-4 py-2.5 text-xs font-medium text-[#E04F2E] transition-colors hover:bg-[#E04F2E] hover:text-white"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>{t('admin.fillDemoAdmin')}</span>
-          </button>
+          </button>}
 
           {error && (
             <div className="mt-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-300">

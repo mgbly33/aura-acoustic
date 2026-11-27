@@ -1,14 +1,19 @@
 import 'dotenv/config';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
-const prisma = new PrismaClient();
+const db = new PrismaClient();
+const showcase = Boolean(process.env.NETLIFY_DB_URL);
 
-async function main() {
+async function seed(prisma: Prisma.TransactionClient) {
   console.log('Seeding AURA Acoustic 2.0 database...');
 
   // 1. Admin User
-  const passwordHash = await bcrypt.hash('AuraAdmin2026!', 10);
+  const password = showcase ? process.env.AURA_ADMIN_PASSWORD : 'AuraAdmin2026!';
+  if (!password || (showcase && (password.length < 16 || password === 'AuraAdmin2026!'))) {
+    throw new Error('Set a private AURA_ADMIN_PASSWORD of at least 16 characters before initializing the showcase.');
+  }
+  const passwordHash = await bcrypt.hash(password, 10);
   await prisma.adminUser.upsert({
     where: { email: 'admin@aura-audio.com' },
     update: { passwordHash, name: 'AURA Chief Curator' },
@@ -386,7 +391,7 @@ async function main() {
     },
   ];
 
-  for (const res of reservationsData) {
+  for (const res of showcase ? [] : reservationsData) {
     const cfg = configMap[res.shareCode];
     await prisma.reservation.upsert({
       where: { orderNo: res.orderNo },
@@ -509,7 +514,7 @@ async function main() {
     },
   ];
 
-  for (const apt of appointments) {
+  for (const apt of showcase ? [] : appointments) {
     await prisma.listeningAppointment.upsert({
       where: { bookingNo: apt.bookingNo },
       update: { status: apt.status },
@@ -563,11 +568,24 @@ async function main() {
   console.log('Seed 2.0 completed successfully.');
 }
 
+async function main() {
+  if (!showcase) return seed(db);
+  await db.$transaction(async (tx) => {
+    const tables = Prisma.dmmf.datamodel.models.map(model => Prisma.raw(`"${model.dbName ?? model.name}"`));
+    await tx.$executeRaw`LOCK TABLE ${Prisma.join(tables)} IN EXCLUSIVE MODE`;
+    for (const table of tables) {
+      const rows = await tx.$queryRaw<{ populated: boolean }[]>`SELECT EXISTS (SELECT FROM ${table}) AS populated`;
+      if (rows[0].populated) throw new Error('Showcase initialization requires an empty database.');
+    }
+    await seed(tx);
+  }, { timeout: 120000 });
+}
+
 main()
   .catch((e) => {
     console.error('Seed error:', e);
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await db.$disconnect();
   });
