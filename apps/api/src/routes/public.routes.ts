@@ -105,21 +105,22 @@ export async function registerPublicRoutes(app: FastifyInstance) {
     }
   );
 
-  app.get(
+  app.post(
     '/api/reservations/lookup',
     {
       schema: {
         tags: ['Reservations'],
         summary: 'Track reservation production and shipping status by orderNo and email',
-        querystring: {
+        body: {
           type: 'object',
           properties: { orderNo: { type: 'string' }, email: { type: 'string' } },
           required: ['orderNo', 'email'],
         },
       },
     },
-    async (request) => {
-      const parsed = lookupReservationSchema.parse(request.query);
+    async (request, reply) => {
+      reply.header('Cache-Control', 'private, no-store');
+      const parsed = lookupReservationSchema.parse(request.body);
       return ok(await lookupReservation(parsed.orderNo, parsed.email));
     }
   );

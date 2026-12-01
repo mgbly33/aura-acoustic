@@ -128,8 +128,8 @@ export const api = {
     }),
 
   lookupReservation: (orderNo: string, email: string) =>
-    request<Reservation>(
-      `/api/reservations/lookup?orderNo=${encodeURIComponent(orderNo)}&email=${encodeURIComponent(email)}`
+    request<Pick<Reservation, 'orderNo' | 'createdAt' | 'status'> & { product: { nameZh: string; nameEn: string } }>(
+      '/api/reservations/lookup', { method: 'POST', body: JSON.stringify({ orderNo, email }), cache: 'no-store' }
     ),
 
   createAppointment: (body: {

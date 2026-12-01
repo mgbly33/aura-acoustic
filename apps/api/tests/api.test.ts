@@ -139,11 +139,14 @@ describe('AURA Acoustic 2.0 REST API Integration Tests', () => {
     createdReservationId = data.id;
 
     const lookupRes = await app.inject({
-      method: 'GET',
-      url: `/api/reservations/lookup?orderNo=${encodeURIComponent(createdOrderNo)}&email=buyer.vitest@aura-audio.com`,
+      method: 'POST',
+      url: '/api/reservations/lookup',
+      payload: { orderNo: createdOrderNo, email: 'buyer.vitest@aura-audio.com' },
     });
     expect(lookupRes.statusCode).toBe(200);
     expect(lookupRes.json().data.orderNo).toBe(createdOrderNo);
+    expect(Object.keys(lookupRes.json().data).sort()).toEqual(['createdAt', 'orderNo', 'product', 'status']);
+    expect(lookupRes.headers['cache-control']).toContain('no-store');
   });
 
   it('8. POST /api/appointments creates private lounge booking', async () => {

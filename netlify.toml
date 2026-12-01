@@ -22,6 +22,12 @@
 [database.migrations]
   path = "netlify/database/migrations"
 
+[[headers]]
+  for = "/track"
+  [headers.values]
+    Referrer-Policy = "no-referrer"
+    Cache-Control = "private, no-store"
+
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/backend/:splat"

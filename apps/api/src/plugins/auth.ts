@@ -22,7 +22,12 @@ declare module 'fastify' {
 }
 
 export async function registerAuthPlugin(app: FastifyInstance) {
-  const secret = process.env.JWT_SECRET || 'aura-acoustic-super-secret-jwt-key-2026';
+  const devSecret = 'aura-acoustic-super-secret-jwt-key-2026';
+  const secret = process.env.JWT_SECRET?.trim() || devSecret;
+  if ((process.env.NODE_ENV === 'production' || process.env.NETLIFY_DB_URL) &&
+      (secret.length < 32 || [devSecret, 'replace-with-strong-32-char-secret'].includes(secret))) {
+    throw new Error('Configure a private JWT_SECRET of at least 32 characters');
+  }
 
   await app.register(fastifyJwt, {
     secret,

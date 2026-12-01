@@ -4,7 +4,6 @@ import {
   Clock,
   Cpu,
   Loader2,
-  MapPin,
   Search,
   Sparkles,
   Truck,
@@ -12,22 +11,26 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { Navbar } from '../components/Navbar';
 import { api } from '../lib/api';
-import type { Reservation } from '../types/api';
 
 export function TrackOrderPage() {
   const { t, i18n } = useTranslation();
   const isZh = i18n.language === 'zh';
-  const [searchParams] = useSearchParams();
-
-  const [orderNo, setOrderNo] = useState(searchParams.get('orderNo') || '');
-  const [email, setEmail] = useState(searchParams.get('email') || '');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [initial] = useState(() => {
+    const legacy = new URLSearchParams(location.search);
+    return { orderNo: String(location.state?.orderNo ?? legacy.get('orderNo') ?? ''),
+      email: String(location.state?.email ?? legacy.get('email') ?? '') };
+  });
+  const [orderNo, setOrderNo] = useState(initial.orderNo);
+  const [email, setEmail] = useState(initial.email);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<Reservation | null>(null);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof api.lookupReservation>> | null>(null);
 
   const performLookup = useCallback(
     async (targetOrderNo: string, targetEmail: string) => {
@@ -48,12 +51,12 @@ export function TrackOrderPage() {
   );
 
   useEffect(() => {
-    const qOrder = searchParams.get('orderNo');
-    const qEmail = searchParams.get('email');
-    if (qOrder && qEmail) {
-      performLookup(qOrder, qEmail);
-    }
-  }, [searchParams, performLookup]);
+    if (location.search || location.state) navigate('/track', { replace: true, state: null });
+  }, [location.search, location.state, navigate]);
+
+  useEffect(() => {
+    if (initial.orderNo && initial.email) void performLookup(initial.orderNo, initial.email);
+  }, [initial, performLookup]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,7 +181,7 @@ export function TrackOrderPage() {
                   {result.orderNo}
                 </div>
                 <h2 className="mt-1 font-display text-2xl font-bold">
-                  {isZh ? result.config.productNameZh : result.config.productNameEn}
+                  {isZh ? result.product.nameZh : result.product.nameEn}
                 </h2>
               </div>
 
@@ -235,109 +238,12 @@ export function TrackOrderPage() {
               </div>
             )}
 
-            {/* Specification Details */}
-            <div className="grid gap-6 p-6 sm:grid-cols-2 sm:p-8">
-              <div>
-                <div className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[#8E9299]">
-                  {t('track.configSummary')}
-                </div>
-                <dl className="mt-4 space-y-2.5 text-xs">
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-[#8E9299]">FINISH</dt>
-                    <dd className="flex items-center gap-2 text-right">
-                      <span
-                        className="h-3 w-3 rounded-full border border-white/30"
-                        style={{
-                          backgroundColor:
-                            result.config.resolvedOptions.finish?.hexColor || '#8E9299',
-                        }}
-                      />
-                      <span>
-                        {result.config.resolvedOptions.finish
-                          ? isZh
-                            ? result.config.resolvedOptions.finish.labelZh
-                            : result.config.resolvedOptions.finish.labelEn
-                          : result.config.selected.finish}
-                      </span>
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-[#8E9299]">MATERIAL</dt>
-                    <dd className="text-right">
-                      {result.config.resolvedOptions.cushion
-                        ? isZh
-                          ? result.config.resolvedOptions.cushion.labelZh
-                          : result.config.resolvedOptions.cushion.labelEn
-                        : result.config.selected.cushion}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-[#8E9299]">{t('track.engraving')}</dt>
-                    <dd className="font-mono-tech text-[#E04F2E]">
-                      {result.config.engravingText
-                        ? `${result.config.engravingText} · ${(result.config.engravingFont || 'mono').toUpperCase()}`
-                        : t('track.none')}
-                    </dd>
-                  </div>
-                  {result.discountAmount > 0 && (
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-[#8E9299]">VIP PROMO</dt>
-                      <dd className="font-mono-tech text-emerald-400">
-                        {result.promoCode} (-¥{result.discountAmount})
-                      </dd>
-                    </div>
-                  )}
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-[#8E9299]">SHARE CODE</dt>
-                    <dd>
-                      <Link
-                        to={`/studio?code=${result.config.shareCode}`}
-                        className="font-mono-tech underline decoration-[#E04F2E] underline-offset-4 hover:text-[#E04F2E]"
-                      >
-                        {result.config.shareCode}
-                      </Link>
-                    </dd>
-                  </div>
-                </dl>
-
-                <Link
-                  to={`/studio?code=${result.config.shareCode}`}
-                  className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.05] px-4 py-2 text-[11px] font-medium text-[#F5F4F0] transition-colors hover:border-[#E04F2E] hover:bg-[#E04F2E]"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{isZh ? '在 3D 工坊中查看此定制实物' : 'Inspect Commission in 3D Studio'}</span>
-                </Link>
-              </div>
-
-              <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-xs">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-[#F5F4F0]">
-                    <MapPin className="h-4 w-4 text-[#E04F2E]" />
-                    <span>
-                      {result.customerName} · {result.shippingCity}
-                    </span>
-                  </div>
-                  <div className="text-[#8E9299]">
-                    {t('track.placedAt')}:{' '}
-                    <span className="font-mono-tech text-[#F5F4F0]/80">
-                      {new Date(result.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  {result.note && (
-                    <div className="rounded-xl bg-black/30 p-3 text-[#F5F4F0]/75">
-                      {result.note}
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-5 flex items-baseline justify-between border-t border-white/10 pt-4">
-                  <span className="text-[#8E9299]">TOTAL</span>
-                  <span className="font-mono-tech text-xl font-bold text-white">
-                    ¥{result.totalPrice.toLocaleString()}
-                  </span>
-                </div>
-              </div>
-            </div>
+            <p className="p-6 text-xs">
+              {t('track.placedAt')}{' '}
+              <span className="font-mono-tech text-[#F5F4F0]/80">
+                {new Date(result.createdAt).toLocaleString(i18n.language)}
+              </span>
+            </p>
           </motion.div>
         )}
       </main>

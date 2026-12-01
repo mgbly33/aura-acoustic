@@ -107,20 +107,15 @@ export async function createReservation(input: CreateReservationInput) {
 }
 
 export async function lookupReservation(orderNo: string, email: string) {
-  const reservation = await prisma.reservation.findUnique({
-    where: { orderNo: orderNo.trim().toUpperCase() },
-    include: {
-      savedConfig: {
-        include: {
-          product: {
-            include: { options: true },
-          },
-        },
-      },
+  const reservation = await prisma.reservation.findFirst({
+    where: { orderNo: orderNo.trim().toUpperCase(), customerEmail: email.trim().toLowerCase() },
+    select: {
+      orderNo: true, createdAt: true, status: true,
+      savedConfig: { select: { product: { select: { nameZh: true, nameEn: true } } } },
     },
   });
 
-  if (!reservation || reservation.customerEmail.toLowerCase() !== email.trim().toLowerCase()) {
+  if (!reservation) {
     throw new AppError(
       404,
       'RESERVATION_NOT_FOUND',
@@ -128,7 +123,8 @@ export async function lookupReservation(orderNo: string, email: string) {
     );
   }
 
-  return formatReservation(reservation);
+  const { orderNo: reference, status, createdAt, savedConfig } = reservation;
+  return { orderNo: reference, status, createdAt, product: savedConfig.product };
 }
 
 export async function listReservationsForAdmin(params: {

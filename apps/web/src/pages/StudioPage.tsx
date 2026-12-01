@@ -78,7 +78,7 @@ export function StudioPage() {
   };
 
   // Share & Community publish state
-  const [publishToGallery, setPublishToGallery] = useState<boolean>(true);
+  const [publishToGallery, setPublishToGallery] = useState(false);
   const [creatorName, setCreatorName] = useState<string>('');
   const [savingShare, setSavingShare] = useState(false);
   const [savedShare, setSavedShare] = useState<SavedConfig | null>(null);
@@ -935,7 +935,7 @@ export function StudioPage() {
                 <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 text-xs">
                   <label className="flex cursor-pointer items-center justify-between gap-2">
                     <span className="text-[#F5F4F0]/85">
-                      {isZh ? '同步发布到社区灵感画廊' : 'Publish build to Community Gallery'}
+                      {t('studio.galleryConsent')}
                     </span>
                     <input
                       type="checkbox"
@@ -1136,7 +1136,8 @@ export function StudioPage() {
 
                   <div className="mt-8 flex flex-col gap-3">
                     <Link
-                      to={`/track?orderNo=${encodeURIComponent(receipt.orderNo)}&email=${encodeURIComponent(receipt.customerEmail)}`}
+                      to="/track"
+                      state={{ orderNo: receipt.orderNo, email: receipt.customerEmail }}
                       className="rounded-full bg-[#E04F2E] px-6 py-3.5 text-center text-sm font-semibold text-white hover:bg-[#c94122]"
                     >
                       {t('studio.trackThisOrder')}
