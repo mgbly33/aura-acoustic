@@ -5,7 +5,8 @@ import type { CreateConfigInput } from '../schemas/api.schemas.js';
 
 const SHARE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
-function generateShareCode(): string {
+function generateShareCode(isPublic: boolean): string {
+  if (!isPublic) return `AUR-${crypto.randomBytes(16).toString('hex').toUpperCase()}`;
   const bytes = crypto.randomBytes(4);
   let suffix = '';
   for (let i = 0; i < 4; i++) {
@@ -82,11 +83,11 @@ export async function validateAndPriceConfig(input: CreateConfigInput) {
 export async function createSavedConfig(input: CreateConfigInput) {
   const priced = await validateAndPriceConfig(input);
 
-  let shareCode = generateShareCode();
+  let shareCode = generateShareCode(input.isPublic);
   for (let attempt = 0; attempt < 5; attempt++) {
     const exists = await prisma.savedConfig.findUnique({ where: { shareCode } });
     if (!exists) break;
-    shareCode = generateShareCode();
+    shareCode = generateShareCode(input.isPublic);
   }
 
   const saved = await prisma.savedConfig.create({

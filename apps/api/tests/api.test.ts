@@ -88,6 +88,27 @@ describe('AURA Acoustic 2.0 REST API Integration Tests', () => {
     expect(res.json().data.engravingFont).toBe('serif');
   });
 
+  it('keeps default saves out of the gallery and requires explicit publication for votes', async () => {
+    const save = await app.inject({ method: 'POST', url: '/api/configs', payload: {
+      productSlug: 'aura-one', finishCode: 'warm-terracotta', cushionCode: 'lambskin-sand',
+      engravingText: 'PRIVATE TEST', creatorName: 'Private test creator',
+    } });
+    expect(save.statusCode).toBe(201);
+    const privateConfig = save.json().data;
+    try {
+      expect(privateConfig.isPublic).toBe(false);
+      expect(privateConfig.shareCode).toMatch(/^AUR-[0-9A-F]{32}$/);
+      const gallery = await app.inject({ method: 'GET', url: '/api/gallery' });
+      const codes = gallery.json().data.map((config: { shareCode: string }) => config.shareCode);
+      expect(codes).not.toContain(privateConfig.shareCode);
+      expect(codes).toContain(createdShareCode);
+      const vote = await app.inject({ method: 'POST', url: `/api/gallery/${privateConfig.shareCode}/upvote` });
+      expect(vote.statusCode).toBe(404);
+    } finally {
+      await prisma.savedConfig.delete({ where: { id: privateConfig.id } });
+    }
+  });
+
   it('5. GET /api/gallery & POST /api/gallery/:shareCode/upvote work end-to-end', async () => {
     const galleryRes = await app.inject({ method: 'GET', url: '/api/gallery' });
     expect(galleryRes.statusCode).toBe(200);

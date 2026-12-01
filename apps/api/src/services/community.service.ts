@@ -26,7 +26,7 @@ export async function listPublicGallery(productSlug?: string) {
 
 export async function upvoteGalleryConfig(shareCode: string) {
   const normalized = shareCode.trim().toUpperCase();
-  const existing = await prisma.savedConfig.findUnique({ where: { shareCode: normalized } });
+  const existing = await prisma.savedConfig.findUnique({ where: { shareCode: normalized, isPublic: true } });
   if (!existing) {
     throw new AppError(404, 'CONFIG_NOT_FOUND', `Configuration '${normalized}' not found`);
   }
